@@ -310,6 +310,9 @@ Categories can have subcategories, managed from the Categories screen and select
 - [x] Suggest previous descriptions in description field in movements form.
 - [x] Live format amount in input field.
 - [x] Button to erase+focus amount in movements form.
+- [ ] Search function
+- [ ] Month totals
+- [ ] Bigger month arrows
 
 ## Epics Backlog
 
