@@ -11,6 +11,7 @@ import {
   Transfer,
 } from '../model';
 import { yearMonth, type YearMonthKey } from 'src/lib/yearMonth';
+import { currency, type CurrencyAmount } from 'src/services/shared';
 import type { MovementOrderItem } from './repositories';
 
 // Named entities are shown alphabetically everywhere they are listed - a page or a form
@@ -110,6 +111,38 @@ const listMovementsOfType = <T extends Movement>(items: T[], params: MovementLis
 const listTransactions = (transactions: Transaction[], params: MovementListParams) =>
   listMovementsOfType(transactions, params);
 
+// What a month's transactions add up to. Expense is the amount spent, kept positive, and net is
+// what is left once it is taken from income.
+export interface MonthTotals {
+  income: CurrencyAmount;
+  expense: CurrencyAmount;
+  net: CurrencyAmount;
+}
+
+// Only transactions are income or expense: transfers and allocations move money between the
+// user's own accounts and jars. The month and archived filtering is the list's own, so a
+// transaction is counted in exactly the month it is listed in.
+const transactionTotals = (
+  transactions: Transaction[],
+  params: { month: YearMonthKey }
+): MonthTotals => {
+  // Keyed by kind, so a new transaction kind fails to typecheck here instead of going uncounted.
+  const byKind: Record<Transaction['kind'], CurrencyAmount> = {
+    income: currency.new(0, 'CLP'),
+    expense: currency.new(0, 'CLP'),
+  };
+
+  for (const transaction of listTransactions(transactions, { month: params.month, orderBy: [] })) {
+    byKind[transaction.kind] = currency.sum(byKind[transaction.kind], transaction.amount);
+  }
+
+  return {
+    income: byKind.income,
+    expense: byKind.expense,
+    net: currency.sum(byKind.income, currency.negate(byKind.expense)),
+  };
+};
+
 const listTransfers = (transfers: Transfer[], params: MovementListParams) =>
   listMovementsOfType(transfers, params);
 
@@ -188,6 +221,7 @@ const listBookmarks = (bookmarks: Bookmark[], params: { includeArchived?: boolea
 export const financeDomainQueries = {
   transactions: {
     list: listTransactions,
+    totals: transactionTotals,
   },
   accounts: {
     list: listAccounts,
