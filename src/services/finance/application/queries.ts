@@ -75,6 +75,8 @@ export const createFinanceQueries = (deps: FinanceRepositories) => {
         includeArchived?: boolean;
         orderBy?: { dateISO?: 'asc' | 'desc' }[];
       }) => financeDomainQueries.transactions.list(await deps.transactions.list(), params ?? {}),
+      totals: async (params: { month: YearMonthKey }) =>
+        financeDomainQueries.transactions.totals(await deps.transactions.list(), params),
       descriptions: async () =>
         financeDomainQueries.movements.descriptions(await deps.transactions.list()),
       getById: (transactionId: string) => deps.transactions.getById(transactionId),

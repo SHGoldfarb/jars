@@ -6,6 +6,7 @@ export {
   AllocationUnsaved,
   BookmarkUnsaved,
   type MovementListEntry,
+  type MonthTotals,
 } from './domain';
 export {
   Account,
