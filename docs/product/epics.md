@@ -311,7 +311,7 @@ Categories can have subcategories, managed from the Categories screen and select
 - [x] Live format amount in input field.
 - [x] Button to erase+focus amount in movements form.
 - [ ] Search function
-- [ ] Month totals
+- [x] Month totals
 - [ ] Bigger month arrows
 
 ## Epics Backlog
