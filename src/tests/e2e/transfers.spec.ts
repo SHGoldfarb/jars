@@ -119,9 +119,11 @@ test('transfer form defaults, account options and validation', async ({
 
   await expect(movementsPage.createTransferButton).toBeVisible();
   await expect(page.getByText('Amount must be a non-negative number')).toBeHidden();
-  await expect(page.getByText(description)).toBeVisible();
-  await expect(page.getByText(`${originName} → ${destinationName}`)).toBeVisible();
-  await expect(page.getByText('$0', { exact: true })).toBeVisible();
+  // Looked for inside the transfer's own row: the month totals above the list show "$0" too.
+  const transferLink = movementsPage.getMovement(description);
+  await expect(transferLink).toBeVisible();
+  await expect(transferLink.getByText(`${originName} → ${destinationName}`)).toBeVisible();
+  await expect(transferLink.getByText('$0', { exact: true })).toBeVisible();
 });
 
 test('can edit a transfer', async ({
