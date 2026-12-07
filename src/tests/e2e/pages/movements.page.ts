@@ -36,6 +36,18 @@ export const movementsPageConstructor = (page: Page) => {
     await page.keyboard.press('Escape');
   };
 
+  // The selected month's totals, each figure under its label. Labels and figures are asserted as
+  // two aligned lists, so a figure is always checked against the label it sits under.
+  const monthTotals = page.getByRole('region', { name: 'Month totals' });
+  const expectMonthTotals = async (totals: { income: string; expenses: string; net: string }) => {
+    await expect(monthTotals.getByRole('term')).toHaveText(['Income', 'Expenses', 'Net']);
+    await expect(monthTotals.getByRole('definition')).toHaveText([
+      totals.income,
+      totals.expenses,
+      totals.net,
+    ]);
+  };
+
   const expectMovementToExist = async (description: string) => {
     await expect(getMovement(description)).toBeVisible();
   };
@@ -58,6 +70,7 @@ export const movementsPageConstructor = (page: Page) => {
     getMovement,
     movementKind,
     dayHeading,
+    expectMonthTotals,
     expectMovementToExist,
     expectMovementToNotExist,
   };

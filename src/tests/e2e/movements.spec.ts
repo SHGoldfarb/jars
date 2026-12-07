@@ -105,17 +105,57 @@ test.describe('movements month selector', () => {
     rootLayoutPage,
     movementsPage,
   }) => {
+    const secondAccountName = 'Second account';
+    const secondJarName = 'Second jar';
+
+    // Every month's totals add up its own transactions. The transactions below default to
+    // expenses of 1000. This month's transfer, allocation and deleted expense move nothing in or
+    // out, so none of them may count.
     await seedData({
       ...defaultData,
-      transactions: [thisMonthTransaction, lastMonthTransaction, twoMonthsOnTransaction],
+      accounts: [...defaultData.accounts, secondAccountName],
+      jars: [...defaultData.jars, secondJarName],
+      transactions: [
+        thisMonthTransaction,
+        { type: 'Income', amount: '2500', date: monthDate(0, 5), description: 'This month salary' },
+        { amount: '350', date: monthDate(0, 6), description: 'This month groceries' },
+        { amount: '999', date: monthDate(0, 7), description: 'Deleted expense', archived: true },
+        lastMonthTransaction,
+        { type: 'Income', amount: '400', date: monthDate(-1, 5), description: 'Last month salary' },
+        twoMonthsOnTransaction,
+      ],
+      transfers: [
+        {
+          amount: '999',
+          date: monthDate(0, 8),
+          description: 'This month transfer',
+          originAccountName: defaultData.accounts[0],
+          destinationAccountName: secondAccountName,
+        },
+      ],
+      allocations: [
+        {
+          amount: '999',
+          date: monthDate(0, 9),
+          description: 'This month allocation',
+          originJarName: defaultData.jars[0],
+          destinationJarName: secondJarName,
+        },
+      ],
     });
 
-    // The list opens on the current month, listing only that month's movements.
+    // The list opens on the current month, listing only that month's movements, and totals only
+    // that month's transactions.
     await rootLayoutPage.navButton('Movements').click();
     await expect(movementsPage.monthSelect).toHaveText(monthLabel(0));
     await movementsPage.expectMovementToExist(thisMonthTransaction.description);
     await movementsPage.expectMovementToNotExist(lastMonthTransaction.description);
     await movementsPage.expectMovementToNotExist(twoMonthsOnTransaction.description);
+    await movementsPage.expectMonthTotals({
+      income: '+$2,500',
+      expenses: '−$1,350',
+      net: '$1,150',
+    });
 
     // The dropdown offers the months that have movements. Nothing is dated in next month, and
     // the arrows are how an empty month is reached.
@@ -129,6 +169,12 @@ test.describe('movements month selector', () => {
     await expect(movementsPage.monthSelect).toHaveText(monthLabel(-1));
     await movementsPage.expectMovementToExist(lastMonthTransaction.description);
     await movementsPage.expectMovementToNotExist(thisMonthTransaction.description);
+    // More went out than came in, and the net says so.
+    await movementsPage.expectMonthTotals({
+      income: '+$400',
+      expenses: '−$1,000',
+      net: '-$600',
+    });
 
     // The next month button moves it one month forward, twice reaching a month with no
     // movements, which says so.
@@ -140,11 +186,17 @@ test.describe('movements month selector', () => {
     await expect(movementsPage.monthSelect).toHaveText(monthLabel(1));
     await movementsPage.expectMovementToNotExist(thisMonthTransaction.description);
     await expect(page.getByText(`No movements in ${monthLabel(1)}`)).toBeVisible();
+    await movementsPage.expectMonthTotals({ income: '+$0', expenses: '−$0', net: '$0' });
 
-    // A month can be picked from the dropdown.
+    // A month can be picked from the dropdown, and the totals follow it there too.
     await movementsPage.selectMonth(monthLabel(2));
     await expect(movementsPage.monthSelect).toHaveText(monthLabel(2));
     await movementsPage.expectMovementToExist(twoMonthsOnTransaction.description);
+    await movementsPage.expectMonthTotals({
+      income: '+$0',
+      expenses: '−$1,000',
+      net: '-$1,000',
+    });
   });
 
   test.describe('in a zone behind UTC', () => {
