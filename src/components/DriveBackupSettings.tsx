@@ -6,7 +6,7 @@ import { formatDateISO, formatTimeAgo } from 'src/presentation/formatters/dateFo
 const TITLE = 'Google Drive backup';
 
 // A due backup waits for a click: without a server, the sign-in from last time has always expired
-// by now, and opening Google's popup unasked would be too intrusive.
+// by now, and leaving the app for Google's sign-in unasked would be too intrusive.
 const duePromptText = (lastBackupAtISO: string | null) =>
   lastBackupAtISO === null
     ? 'No backup has been made yet. Reconnect Google Drive to back up.'
@@ -17,7 +17,7 @@ export const DriveBackupSettings = () => {
   if (drive === null) {
     return null;
   }
-  const { ready, status, error, connect, backUpNow } = drive;
+  const { busy, status, error, connect, backUpNow } = drive;
 
   return (
     <Card role="region" aria-label={TITLE} size="sm">
@@ -27,13 +27,13 @@ export const DriveBackupSettings = () => {
         </p>
       </CardHeader>
       <CardContent className="flex flex-col items-start gap-3">
-        {/* The buttons are disabled until Google's script has loaded: the popup has to open
-            inside the click. */}
+        {/* Disabled while a backup is running, including the one finished on the return from
+            Google's sign-in. */}
         {status === null ? null : status.kind === 'disconnected' ? (
           <Button
-            disabled={!ready}
+            disabled={busy}
             onClick={() => {
-              void connect();
+              connect();
             }}
           >
             Setup backup to Google Drive
@@ -42,9 +42,9 @@ export const DriveBackupSettings = () => {
           <>
             <p className="text-xs/relaxed">{duePromptText(status.lastBackupAtISO)}</p>
             <Button
-              disabled={!ready}
+              disabled={busy}
               onClick={() => {
-                void backUpNow(status.accountEmail);
+                backUpNow(status.accountEmail);
               }}
             >
               Reconnect Google Drive

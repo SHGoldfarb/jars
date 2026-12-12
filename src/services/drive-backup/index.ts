@@ -6,6 +6,8 @@ import { driveBackupConfig } from './infrastructure/config';
 import { createGoogleAuth } from './infrastructure/googleAuth';
 import { driveBackupStateRepository } from './infrastructure/stateDb';
 
+// Created when the app starts, which is also when a return from Google's sign-in is read and its
+// token taken out of the address bar.
 const createDriveBackup = (config: NonNullable<typeof driveBackupConfig>) => {
   const auth = createGoogleAuth(config);
   const deps = {
@@ -14,8 +16,6 @@ const createDriveBackup = (config: NonNullable<typeof driveBackupConfig>) => {
   };
 
   return {
-    // Loads Google's script. The card calls it on mount and enables its button once it is `true`.
-    load: () => auth.load(),
     commands: createDriveBackupCommands({
       ...deps,
       auth,

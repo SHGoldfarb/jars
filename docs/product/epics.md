@@ -323,5 +323,4 @@ Categories can have subcategories, managed from the Categories screen and select
 - localization (language, currency format, date format)
 - Auto recurring transactions
 - Custom category, jar and account selectors
-- Search bar
 - Statistics: income/expense breakdown

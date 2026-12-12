@@ -21,19 +21,17 @@ test.describe('google drive backup', () => {
     // Seeds data, connects, then downloads a backup to compare against.
     test.slow();
     await page.clock.setFixedTime(new Date('2026-10-17T12:00:00.000Z'));
-    const releaseScript = googleDrive.holdScript();
 
     await seedData(defaultData);
-    const setup = settingsPage.driveBackupButton('Setup backup to Google Drive');
-    // The popup has to open inside the click, so the button waits for Google's script.
-    await expect(setup).toBeDisabled();
-    releaseScript();
-    await setup.click();
+    // Leaves for Google's sign-in, which sends the page back to Settings to finish.
+    await settingsPage.driveBackupButton('Setup backup to Google Drive').click();
 
     await expect(settingsPage.driveBackup).toContainText(
       "Backing up to the jars folder in someone@example.com's Google Drive. Last backup 10/17/2026, 12:00:00 PM."
     );
-    expect(googleDrive.popupHints()).toEqual([undefined]);
+    expect(googleDrive.signInHints()).toEqual([undefined]);
+    // The token Google sent back is not left in the address bar.
+    expect(new URL(page.url()).hash).toBe('');
     expect(googleDrive.folders()).toEqual([
       { id: 'folder-1', name: 'jars', mimeType: 'application/vnd.google-apps.folder' },
     ]);
@@ -98,15 +96,15 @@ test.describe('google drive backup', () => {
       'Your last backup was 1 day ago. Reconnect Google Drive to back up.'
     );
 
-    // Closing Google's popup is the user's choice, not an error: the prompt stays, quietly.
-    googleDrive.setPopup('close');
+    // Declining on Google's sign-in is the user's choice, not an error: the prompt stays, quietly.
+    googleDrive.setSignIn('decline');
     await reconnect.click();
-    await expect.poll(() => googleDrive.popupHints()).toHaveLength(2);
+    await expect.poll(() => googleDrive.signInHints()).toHaveLength(2);
     await expect(reconnect).toBeVisible();
     await expect(settingsPage.driveBackup.getByRole('alert')).toBeHidden();
 
-    // Offline: the prompt stays, and says why nothing happened.
-    googleDrive.setPopup('grant');
+    // Signed in, but Drive is offline: the prompt stays, and says why nothing happened.
+    googleDrive.setSignIn('grant');
     googleDrive.setReachable(false);
     await reconnect.click();
     await expect(settingsPage.driveBackup.getByRole('alert')).toHaveText(
@@ -115,7 +113,8 @@ test.describe('google drive backup', () => {
     await expect(reconnect).toBeVisible();
     expect(googleDrive.uploads()).toHaveLength(1);
 
-    // Back online: one click backs up, into the same folder.
+    // Back online: one click backs up, into the same folder, with the token from the sign-in
+    // just made rather than another trip to Google.
     googleDrive.setReachable(true);
     await reconnect.click();
     await expect(settingsPage.driveBackup).toContainText(
@@ -127,8 +126,8 @@ test.describe('google drive backup', () => {
       { folderId: 'folder-1', name: 'jars-backup-2026-10-17.json' },
       { folderId: 'folder-1', name: 'jars-backup-2026-10-18.json' },
     ]);
-    // Each popup after setup preselects the connected account.
-    expect(googleDrive.popupHints()).toEqual([
+    // Each sign-in after setup preselects the connected account.
+    expect(googleDrive.signInHints()).toEqual([
       undefined,
       'someone@example.com',
       'someone@example.com',
