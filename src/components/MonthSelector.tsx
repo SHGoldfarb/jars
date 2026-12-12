@@ -29,12 +29,13 @@ export const MonthSelector = ({
       <Button
         variant="ghost"
         size="icon"
+        className="size-11"
         aria-label="Previous month"
         onClick={() => {
           onSelectMonth(yearMonth.shift(month, -1));
         }}
       >
-        <ChevronLeftIcon />
+        <ChevronLeftIcon className="size-5" />
       </Button>
       <Select
         value={month}
@@ -50,12 +51,13 @@ export const MonthSelector = ({
       <Button
         variant="ghost"
         size="icon"
+        className="size-11"
         aria-label="Next month"
         onClick={() => {
           onSelectMonth(yearMonth.shift(month, 1));
         }}
       >
-        <ChevronRightIcon />
+        <ChevronRightIcon className="size-5" />
       </Button>
     </nav>
   );

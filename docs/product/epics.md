@@ -312,7 +312,7 @@ Categories can have subcategories, managed from the Categories screen and select
 - [x] Button to erase+focus amount in movements form.
 - [ ] Search function
 - [x] Month totals
-- [ ] Bigger month arrows
+- [x] Bigger month arrows
 
 ## Epics Backlog
 
